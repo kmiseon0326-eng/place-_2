@@ -1,0 +1,219 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prepositions of Place Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cerebri+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cerebri Sans', sans-serif;
+            background: linear-gradient(135deg, #87CEEB, #FFB6C1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        .quiz-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            margin: 20px;
+        }
+        .quiz-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .question {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+        }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 1.1em;
+            border: 2px solid #ccc;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            width: 80%;
+            max-width: 300px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #FF6F61;
+            box-shadow: 0 0 8px rgba(255, 111, 97, 0.5);
+            outline: none;
+        }
+        button {
+            background: #FF6F61;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            margin: 10px;
+        }
+        button:hover {
+            transform: scale(1.05);
+            background: #FF4F40;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .feedback {
+            font-size: 1.3em;
+            margin: 20px 0;
+        }
+        .correct {
+            color: green;
+        }
+        .incorrect {
+            color: red;
+        }
+        .emoji {
+            font-size: 1.5em;
+            margin-left: 10px;
+        }
+        .score {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>Prepositions of Place Quiz</h1>
+        <div id="question"></div>
+        <img id="quiz-image" class="quiz-image" src="" alt="Quiz Image">
+        <input type="text" id="answer" placeholder="Enter your answer">
+        <button id="submit" onclick="checkAnswer()">Submit 🚀</button>
+        <button id="next" onclick="nextQuestion()" disabled>Next 🔄</button>
+        <div id="feedback" class="feedback"></div>
+        <div id="score" class="score"></div>
+    </div>
+
+    <script>
+        const questions = [
+            { text: "1. The cat is sleeping ___ the bed.", answer: "on", image: "https://i.postimg.cc/W49pF8f9/1.png" },
+            { text: "2. My book is ___ the desk.", answer: "on", image: "https://i.postimg.cc/nzt2mKjD/2.png" },
+            { text: "3. We play soccer ___ the park.", answer: "in", image: "https://i.postimg.cc/tRkk1xXs/3.png" },
+            { text: "4. The dog is sitting ___ the house.", answer: "in front of", image: "https://i.postimg.cc/CKbHwZPL/4.png" },
+            { text: "5. The ball is ___ the box.", answer: "in", image: "https://i.postimg.cc/Px4W8gng/5.png" },
+            { text: "6. I stand ___ my friend at school.", answer: "next to", image: "https://i.postimg.cc/Zns6w6Rj/6.png" },
+            { text: "7. The bird is flying ___ the tree.", answer: "over", image: "https://i.postimg.cc/59s59W3v/7.png" },
+            { text: "8. The pencil is ___ the book and the notebook.", answer: "between", image: "https://i.postimg.cc/NfL65CJn/8.png" },
+            { text: "9. We live ___ the school, so we walk there.", answer: "near", image: "https://i.postimg.cc/9FSGTPsQ/9.png" },
+            { text: "10. The mouse is hiding ___ the table.", answer: "under", image: "https://i.postimg.cc/k5CRFTsq/10.png" },
+            { text: "11. The picture is ___ the wall.", answer: "on", image: "https://i.postimg.cc/J0ss4vrc/11.png" },
+            { text: "12. My brother is ___ the car.", answer: "in", image: "https://i.postimg.cc/8Pr722nT/12.png" },
+            { text: "13. The teacher stands ___ the board.", answer: "in front of", image: "https://i.postimg.cc/W1Gh3MvK/13.png" },
+            { text: "14. The kite is high ___ the field.", answer: "over", image: "https://i.postimg.cc/fb5y7Dkf/14.png" },
+            { text: "15. The chair is ___ the door.", answer: "next to", image: "https://i.postimg.cc/tTMgfk31/15.png" },
+            { text: "16. I wait ___ the bus stop every morning.", answer: "at", image: "https://i.postimg.cc/kGR5dSsT/16.png" },
+            { text: "17. The toy is ___ the couch.", answer: "under", image: "https://i.postimg.cc/bY4xSH7N/17.png" },
+            { text: "18. The dog runs ___ the tree.", answer: "behind", image: "https://i.postimg.cc/sDSpYGzP/18.png" },
+            { text: "19. We meet ___ the library after school.", answer: "at", image: "https://i.postimg.cc/KzwMLxss/19.png" },
+            { text: "20. The flowers are ___ the garden.", answer: "in", image: "https://i.postimg.cc/KY9LGn7b/20.png" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function loadQuestion() {
+            const question = questions[currentQuestion];
+            document.getElementById('question').innerText = question.text;
+            document.getElementById('quiz-image').src = question.image;
+            document.getElementById('answer').value = '';
+            document.getElementById('feedback').innerText = '';
+            document.getElementById('submit').disabled = false;
+            document.getElementById('next').disabled = true;
+        }
+
+        function checkAnswer() {
+            const userAnswer = document.getElementById('answer').value.trim().toLowerCase();
+            const correctAnswer = questions[currentQuestion].answer.toLowerCase();
+            const feedback = document.getElementById('feedback');
+
+            if (userAnswer === correctAnswer) {
+                feedback.innerHTML = '<span class="correct">Correct! 😊</span>';
+                score++;
+            } else {
+                feedback.innerHTML = `<span class="incorrect">Incorrect! ❌ The correct answer is "${correctAnswer}".</span>`;
+            }
+
+            document.getElementById('submit').disabled = true;
+            document.getElementById('next').disabled = false;
+            document.getElementById('answer').disabled = true;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+                document.getElementById('answer').disabled = false;
+            } else {
+                document.getElementById('question').innerText = '';
+                document.getElementById('quiz-image').style.display = 'none';
+                document.getElementById('answer').style.display = 'none';
+                document.getElementById('submit').style.display = 'none';
+                document.getElementById('next').style.display = 'none';
+                document.getElementById('feedback').innerText = '';
+                document.getElementById('score').innerText = `You got ${score} out of ${questions.length} questions correct! 🎉`;
+            }
+        }
+
+        // Load the first question
+        loadQuestion();
+    </script>
+</body>
+</html>
